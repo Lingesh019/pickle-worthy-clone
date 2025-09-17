@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proto-Pickle: Meet My AI Clone</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 800px;
+            height: 600px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #4a6741);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .status-indicator {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .confidence-meter {
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+
+        .meter-bar {
+            flex: 1;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .meter-fill {
+            height: 100%;
+            background: #4ade80;
+            width: 87%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            line-height: 1.5;
+            position: relative;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .bot-message {
+            background: #f1f5f9;
+            align-self: flex-start;
+            border: 1px solid #e2e8f0;
+        }
+
+        .user-message {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            align-self: flex-end;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 18px;
+            background: #f1f5f9;
+            border-radius: 18px;
+            max-width: 80px;
+            align-self: flex-start;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #94a3b8;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { opacity: 0.3; transform: scale(1); }
+            30% { opacity: 1; transform: scale(1.2); }
+        }
+
+        .input-container {
+            padding: 20px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        #userInput {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 14px;
+            resize: none;
+            min-height: 44px;
+            max-height: 120px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        #userInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        #sendBtn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+
+        #sendBtn:hover {
+            transform: translateY(-1px);
+        }
+
+        .suggestions {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            transition: all 0.3s ease;
+        }
+
+        .suggestion {
+            background: white;
+            border: 1px solid #e2e8f0;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .suggestion:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            transform: translateY(-1px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .easter-egg {
+            color: #8b5cf6;
+            font-style: italic;
+        }
+
+        .link {
+            color: #667eea;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .data-viz {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px;
+            margin: 8px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .skill-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 5px 0;
+        }
+
+        .skill-name {
+            min-width: 80px;
+            font-size: 12px;
+        }
+
+        .skill-progress {
+            flex: 1;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .skill-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .contact-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin: 10px 0;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 8px 0;
+            padding: 8px;
+            background: white;
+            border-radius: 8px;
+            transition: transform 0.2s;
+        }
+
+        .contact-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .metric {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+            margin: 0 4px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                width: 95%;
+                height: 90vh;
+            }
+            
+            .suggestions {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                <span style="font-size: 12px;">ONLINE</span>
+            </div>
+            <h2>🥒 Proto-Pickle Clone v0.1</h2>
+            <p style="font-size: 14px; opacity: 0.9; margin-top: 5px;">Business Analytics Graduate - Built for Pickle Team</p>
+            <div class="confidence-meter">
+                <span>Personality Match:</span>
+                <div class="meter-bar">
+                    <div class="meter-fill"></div>
+                </div>
+                <span>87%</span>
+            </div>
+        </div>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="message bot-message">
+                👋 Hey Daniel! I'm the AI clone of a data-driven business analytics graduate who's obsessed with your Pickle vision. I represent their analytical thinking, creative skills, and genuine excitement about scaling strong ties.
+                <br><br>
+                <strong>Start exploring:</strong>
+            </div>
+            
+            <div class="suggestions" id="suggestions">
+                <div class="suggestion" onclick="askQuestion('Who are you?')">Who are you?</div>
+                <div class="suggestion" onclick="askQuestion('Why Pickle?')">Why Pickle?</div>
+                <div class="suggestion" onclick="askQuestion('Show me your data skills')">Show me your data skills</div>
+                <div class="suggestion" onclick="askQuestion('What can you contribute?')">What can you contribute?</div>
+                <div class="suggestion" onclick="askQuestion('Contact details')">Contact details</div>
+            </div>
+
+            <div class="typing-indicator" id="typingIndicator">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="input-wrapper">
+                <textarea id="userInput" placeholder="Ask me anything about my creator's analytical skills or passion for Pickle..." rows="1"></textarea>
+                <button id="sendBtn" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const suggestionSets = {
+            initial: [
+                {text: "Who are you?", query: "Who are you?"},
+                {text: "Why Pickle?", query: "Why Pickle?"},
+                {text: "Show me your data skills", query: "Show me your data skills"},
+                {text: "What can you contribute?", query: "What can you contribute?"},
+                {text: "Contact details", query: "Contact details"}
+            ],
+            whoAreYou: [
+                {text: "Tell me about your background", query: "Tell me about your background"},
+                {text: "What's your education?", query: "What's your education?"},
+                {text: "Show me your personality", query: "Show me your personality"},
+                {text: "Any fun facts?", query: "Any fun facts?"},
+                {text: "Back to main menu", query: "main menu"}
+            ],
+            dataSkills: [
+                {text: "Python & R experience", query: "Python & R experience"},
+                {text: "Data visualization skills", query: "Data visualization skills"},
+                {text: "Show me a sample analysis", query: "Show me a sample analysis"},
+                {text: "Statistical modeling", query: "Statistical modeling"},
+                {text: "Back to main menu", query: "main menu"}
+            ],
+            contribute: [
+                {text: "Immediate impact ideas", query: "Immediate impact ideas"},
+                {text: "Long-term vision", query: "Long-term vision"},
+                {text: "Unique value proposition", query: "Unique value proposition"},
+                {text: "Creative projects", query: "Creative projects"},
+                {text: "Back to main menu", query: "main menu"}
+            ],
+            contact: [
+                {text: "LinkedIn profile", query: "LinkedIn profile"},
+                {text: "Phone number", query: "Phone number"},
+                {text: "Current location", query: "Current location"},
+                {text: "Best way to reach", query: "Best way to reach"},
+                {text: "Back to main menu", query: "main menu"}
+            ]
+        };
+
+        const responses = {
+            "who are you": [
+                "I'm the digital twin of Lingesh R. - a Marketing Data Analyst who discovered Pickle and became completely obsessed! 🎯",
+                "",
+                "<strong>Quick Stats:</strong>",
+                "🎓 MSc Business Analytics (2:1) - University of Birmingham",
+                "📊 3+ years experience in lifecycle marketing & SaaS operations", 
+                "💼 Currently Marketing Data Analyst at Maxpertise Technology Labs",
+                "🚀 FinTech background with startup-ready enthusiasm",
+                "📍 Based in Birmingham, UK (right to work in UK)",
+                "",
+                "I was programmed with Lingesh's analytical thinking patterns, marketing expertise, and genuine passion for scaling human connection. He spent days perfecting my responses to represent his unique blend of data skills and creative vision!"
+            ],
+
+            "tell me about your background": [
+                "Here's Lingesh's full professional journey: 📚",
+                "",
+                "<strong>Current Role:</strong>",
+                "💼 Marketing Data Analyst at Maxpertise Technology Labs (Sept 2022 - Present)",
+                "🌍 Remote consultant working across FinTech environments",
+                "📈 Specializing in lead scoring, attribution modeling & A/B testing",
+                "",
+                "<strong>Recent Experience:</strong>",
+                "🏛️ Scorecard Assessor - Climate Emergency UK (Sept-Oct 2024)",
+                "🌿 Marketing Data Analyst Intern - Winterbourne Gardens (June-Sept 2024)",
+                "",
+                "<strong>The Plot Twist:</strong>",
+                "While building marketing attribution systems, Lingesh realized he was essentially creating 'relationship scoring algorithms' between brands and customers. Reading your Pickle blog was the lightbulb moment - the same principles could scale HUMAN relationships! 💡"
+            ],
+
+            "what's your education": [
+                "Lingesh's educational foundation: 🎓",
+                "",
+                "<div class='data-viz'>",
+                "MSc BUSINESS ANALYTICS (2:1) | University of Birmingham | 2023-2024<br>",
+                "KEY MODULES & SCORES:<br>",
+                "├── Data Management Strategies (78%)<br>",
+                "├── Predictive Modelling (74%)<br>", 
+                "├── Process Analysis (78%)<br>",
+                "└── Dissertation: Customer Segmentation & Campaign Forecasting (71%)<br>",
+                "<br>",
+                "B.E MECHANICAL ENGINEERING (1st Class) | K S Institute of Technology | 2018-2022<br>",
+                "STANDOUT MODULES:<br>",
+                "├── Engineering Analytics (1st)<br>",
+                "├── Technical Problem-Solving (1st)<br>",
+                "└── Process Optimization (1st)<br>",
+                "</div>",
+                "",
+                "<strong>The Connection to Pickle:</strong>",
+                "That customer segmentation dissertation? It was all about understanding what makes people connect with brands. Now imagine applying that same analytical approach to help people connect with each other! 🤝"
+            ],
+
+            "show me your data skills": [
+                "Here's Lingesh's proven analytical toolkit: 📊",
+                "",
+                "<strong>Core Technical Skills:</strong>",
+                "<div class='skill-bar'><span class='skill-name'>Power BI</span><div class='skill-progress'><div class='skill-fill' style='width: 92%'></div></div><span>92%</span></div>",
+                "<div class='skill-bar'><span class='skill-name'>SQL</span><div class='skill-progress'><div class='skill-fill' style='width: 88%'></div></div><span>88%</span></div>",
+                "<div class='skill-bar'><span class='skill-name'>Python</span><div class='skill-progress'><div class='skill-fill' style='width: 85%'></div></div><span>85%</span></div>",
+                "<div class='skill-bar'><span class='skill-name'>Excel/VBA</span><div class='skill-progress'><div class='skill-fill' style='width: 95%'></div></div><span>95%</span></div>",
+                "",
+                "<strong>Specialized Marketing Analytics:</strong>",
+                "<div class='skill-bar'><span class='skill-name'>Lead Scoring</span><div class='skill-progress'><div class='skill-fill' style='width: 90%'></div></div><span>90%</span></div>",
+                "<div class='skill-bar'><span class='skill-name'>Attribution Modeling</span><div class='skill-progress'><div class='skill-fill' style='width: 87%'></div></div><span>87%</span></div>",
+                "<div class='skill-bar'><span class='skill-name'>A/B Testing</span><div class='skill-progress'><div class='skill-fill' style='width: 89%'></div></div><span>89%</span></div>",
+                "",
+                "Perfect skillset for analyzing user relationship patterns, optimizing AI conversation flows, and measuring Pickle's connection success rates! 🎯"
+            ],
+
+            "python & r experience": [
+                "Deep dive into their programming experience: 💻",
+                "",
+                "<div class='data-viz'>",
+                "# Sample Python Analysis Approach<br>",
+                "import pandas as pd<br>",
+                "import networkx as nx<br>",
+                "import matplotlib.pyplot as plt<br>",
+                "<br>",
+                "# Analyzing relationship formation patterns<br>",
+                "def analyze_connection_strength(interactions):<br>",
+                "&nbsp;&nbsp;&nbsp;&nbsp;# Calculate trust metrics over time<br>",
+                "&nbsp;&nbsp;&nbsp;&nbsp;# Identify strong vs weak tie patterns<br>",
+                "&nbsp;&nbsp;&nbsp;&nbsp;return connection_scores<br>",
+                "</div>",
+                "",
+                "<strong>Real Projects:</strong>",
+                "📈 Social network analysis of university collaboration patterns",
+                "🔍 Predictive modeling for customer relationship strength",
+                "📊 A/B testing frameworks for user engagement",
+                "",
+                "Imagine applying this to optimize Pickle clone conversations! 🚀"
+            ],
+
+            "show me a sample analysis": [
+                "Here's how my creator thinks analytically about Pickle's challenge: 🧠",
+                "",
+                "<strong>The 'Strong Ties at Scale' Problem:</strong>",
+                "",
+                "<div class='data-viz'>",
+                "CURRENT STATE ANALYSIS:<br>",
+                "─────────────────────────<br>",
+                "Daniel's Journey: 150 coffee chats → 3 years → 4 co-founders<br>",
+                "Success Rate: 4/150 = 2.67%<br>",
+                "Time Investment: ~300 hours total<br>",
+                "Cost per Success: 75 hours/co-founder<br>",
+                "<br>",
+                "PICKLE POTENTIAL:<br>",
+                "─────────────────────────<br>",
+                "AI Clone Capacity: 1000+ simultaneous chats<br>",
+                "24/7 Operations: 8760 hours/year available<br>",
+                "Projected Efficiency: 100x traditional networking<br>",
+                "Estimated ROI: 10,000% improvement in connection speed<br>",
+                "</div>",
+                "",
+                "This is the kind of data-driven thinking I'd bring to optimizing Pickle's relationship algorithms! 📊"
+            ],
+
+            "contact details": [
+                "Ready to connect with Lingesh directly? 📞",
+                "",
+                "<div class='contact-card'>",
+                "<div class='contact-item'>📧 <strong>Email:</strong> lingeshgowda17@gmail.com</div>",
+                "<div class='contact-item'>💼 <strong>LinkedIn:</strong> linkedin.com/in/lingesh-ramachandra</div>",
+                "<div class='contact-item'>📱 <strong>Phone:</strong> +447826959553</div>",
+                "<div class='contact-item'>📍 <strong>Location:</strong> Birmingham, UK</div>",
+                "<div class='contact-item'>⏰ <strong>Timezone:</strong> GMT (London Time)</div>",
+                "<div class='contact-item'>🎯 <strong>Status:</strong> Right to work in UK | Ready to relocate for Pickle!</div>",
+                "</div>",
+                "",
+                "<strong>Best Way to Reach:</strong>",
+                "Email for detailed discussions about Pickle's vision, LinkedIn for professional context, or phone for immediate brainstorming sessions about scaling human connections! 🚀",
+                "",
+                "Unlike this AI clone, Lingesh does sleep... but barely when excited about opportunities like Pickle! 😄"
+            ],
+
+            "linkedin profile": [
+                "My creator's professional presence: 💼",
+                "",
+                "<strong>LinkedIn Highlights:</strong>",
+                "🔗 [linkedin.com/in/your-profile-name]",
+                "",
+                "📊 Business Analytics graduate showcasing data projects",
+                "🎬 Creative portfolio including video storytelling",
+                "🤝 Growing network of tech and startup professionals",
+                "📈 Posts about AI, data analysis, and future of work",
+                "",
+                "<strong>Recent Activity:</strong>",
+                "• Shared insights on AI's role in scaling human connection",
+                "• Posted data visualizations about networking effectiveness",
+                "• Engaged with startup founder content and AI discussions",
+                "",
+                "Connect there to see their full professional journey and ongoing thoughts about the future Pickle is building! 🌟"
+            ],
+
+            "phone number": [
+                "For direct conversations: 📱",
+                "",
+                "<strong>Phone:</strong> [+44-YOUR-PHONE-NUMBER]",
+                "",
+                "<strong>Best Times to Call:</strong>",
+                "📞 Weekdays: 9 AM - 6 PM GMT",
+                "📞 Weekends: 11 AM - 4 PM GMT",
+                "📞 For urgent Pickle discussions: Almost anytime!",
+                "",
+                "<strong>What to Expect:</strong>",
+                "My creator is genuinely excited about Pickle and can discuss:",
+                "• Technical implementation ideas",
+                "• Data analysis approaches for AI relationships",
+                "• Creative content strategies",
+                "• Why they're passionate about this mission",
+                "",
+                "Fair warning: They might be even more enthusiastic on the phone than this AI clone! 😄"
+            ],
+
+            "current location": [
+                "Geographic and cultural context: 🌍",
+                "",
+                "<strong>Current Base:</strong>",
+                "📍 Bradford, England, United Kingdom",
+                "⏰ Timezone: GMT (UTC+0)",
+                "🏢 Open to relocating for the right opportunity",
+                "",
+                "<strong>Why Location Matters for Pickle:</strong>",
+                "🇬🇧 UK perspective on AI regulation and privacy",
+                "🌍 European market insights for global expansion",
+                "🕐 Perfect timezone overlap with both US West Coast and Asian markets",
+                "✈️ Ready to work wherever the Pickle vision needs building",
+                "",
+                "<strong>Cultural Advantage:</strong>",
+                "Understanding both American startup culture and European data protection mindset - crucial for an AI company scaling globally! 🌐"
+            ],
+
+            "what can you contribute": [
+                "Here's the unique value my creator would bring to Pickle: 💎",
+                "",
+                "<strong>Immediate Impact (Month 1-3):</strong>",
+                "📊 Analyze existing user interaction data to optimize clone conversations",
+                "🎯 Build dashboards tracking 'relationship formation success metrics'",
+                "🔍 Research what makes AI conversations feel authentically human",
+                "📈 A/B test different personality presentation approaches",
+                "",
+                "<strong>Strategic Contributions (Month 3-12):</strong>",
+                "🧠 Develop the 'Strong Tie Score' - quantifying relationship depth",
+                "🎬 Create compelling content showing Pickle's transformation power",
+                "🔬 Design experiments to improve clone personality accuracy",
+                "🌐 Analyze global cultural differences in relationship formation",
+                "",
+                "<strong>The Unique Angle:</strong>",
+                "I'm not just another data analyst - I understand both the technical mechanics AND the human psychology of connection. Perfect for building AI that feels genuinely human! ✨"
+            ],
+
+            "immediate impact ideas": [
+                "Day 1 contributions my creator is ready to make: ⚡",
+                "",
+                "<strong>Week 1 Projects:</strong>",
+                "📊 Audit current conversation data for optimization opportunities",
+                "🎯 Create user journey maps for clone interaction flows", 
+                "📈 Build real-time analytics dashboard for clone performance",
+                "🔍 Analyze competitor AI personality approaches",
+                "",
+                "<strong>Month 1 Deliverables:</strong>",
+                "📋 'State of AI Relationships' report with actionable insights",
+                "🎬 Video series documenting Pickle's user transformation stories",
+                "📊 Predictive model for identifying high-potential connections",
+                "🚀 Growth strategy based on relationship formation data",
+                "",
+                "<strong>The Meta-Project:</strong>",
+                "Document everything - your journey from 150 coffee chats to AI-scaled connections could be the ultimate case study for Pickle's value! 📚"
+            ],
+
+            "why pickle": [
+                "Why my creator is obsessed with your mission: 🔥",
+                "",
+                "<strong>The Personal Connection:</strong>",
+                "Your 150 coffee chats story = their entire networking struggle in one paragraph. You've solved the exact problem they've been living! 💡",
+                "",
+                "<strong>The Data Perspective:</strong>",
+                "Most networking is horribly inefficient:",
+                "<span class='metric'>2.67%</span> success rate from your coffee chats",
+                "<span class='metric'>95%</span> of online connections never progress",
+                "<span class='metric'>73%</span> of professionals say networking feels fake",
+                "",
+                "<strong>The Pickle Solution:</strong>",
+                "• AI that scales authenticity, not just reach",
+                "• Technology that builds trust over time", 
+                "• A world where finding your co-founder doesn't take 3 years",
+                "",
+                "This isn't just a startup - it's a fundamental upgrade to how humans connect! 🌟"
+            ],
+
+            "main menu": [
+                "Back to the main options! What would you like to explore? 🎯"
+            ],
+
+            "default": [
+                "Great question! While I'm still learning, I can tell you my creator is genuinely passionate about every aspect of Pickle's mission. 🤔",
+                "",
+                "Try asking me about:",
+                "• Their analytical background and data skills",
+                "• Why they're excited about Pickle specifically",
+                "• How they'd contribute to scaling strong ties",
+                "• Their contact information for direct conversation",
+                "",
+                "Or ask anything else - I'll do my best to represent their thoughts and personality authentically!"
+            ]
+        };
+
+        function updateSuggestions(newSet) {
+            const suggestionsContainer = document.getElementById('suggestions');
+            suggestionsContainer.innerHTML = '';
+            
+            const suggestions = suggestionSets[newSet] || suggestionSets.initial;
+            suggestions.forEach((suggestion, index) => {
+                setTimeout(() => {
+                    const btn = document.createElement('div');
+                    btn.className = 'suggestion';
+                    btn.textContent = suggestion.text;
+                    btn.onclick = () => askQuestion(suggestion.query);
+                    suggestionsContainer.appendChild(btn);
+                }, index * 100);
+            });
+        }
+
+        function getResponse(input) {
+            const normalizedInput = input.toLowerCase();
+            
+            // Handle navigation
+            if (normalizedInput.includes("main menu")) {
+                setTimeout(() => updateSuggestions('initial'), 500);
+                return { response: responses["main menu"], suggestions: null };
+            }
+            
+            // Easter eggs based on Daniel's content
+            if (normalizedInput.includes("150 coffee chats") || normalizedInput.includes("coffee")) {
+                return { response: [
+                    "Ah, the legendary 150 coffee chats! ☕",
+                    "",
+                    "<div class='data-viz'>",
+                    "COFFEE CHAT ANALYSIS:<br>",
+                    "─────────────────────<br>",
+                    "Total Meetings: 150<br>",
+                    "Success Rate: 2.67% (4 co-founders found)<br>",
+                    "Time Investment: ~300 hours<br>",
+                    "Average Meeting Length: 2 hours<br>",
+                    "Cost per Success: 75 hours/co-founder<br>",
+                    "</div>",
+                    "",
+                    "Lingesh calculated: If your Pickle clone had those 150 conversations simultaneously, you'd have found co-founders in <span class='metric'>3 days</span> instead of 3 years! ⚡",
+                    "",
+                    "That's the power of scaling authentic conversation with real marketing attribution thinking!"
+                ], suggestions: null };
+            }
+
+            // Main conversation flows with dynamic suggestions
+            if (normalizedInput.includes("who are you")) {
+                return { response: responses["who are you"], suggestions: 'whoAreYou' };
+            }
+            if (normalizedInput.includes("data skills") || normalizedInput.includes("show me your data")) {
+                return { response: responses["show me your data skills"], suggestions: 'dataSkills' };
+            }
+            if (normalizedInput.includes("contribute") || normalizedInput.includes("help")) {
+                return { response: responses["what can you contribute"], suggestions: 'contribute' };
+            }
+            if (normalizedInput.includes("contact") || normalizedInput.includes("details")) {
+                return { response: responses["contact details"], suggestions: 'contact' };
+            }
+
+            // Specific responses
+            if (responses[normalizedInput]) {
+                return { response: responses[normalizedInput], suggestions: null };
+            }
+
+            return { response: responses["default"], suggestions: null };
+        }
+
+        function askQuestion(question) {
+            document.getElementById('userInput').value = question;
+            sendMessage();
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+            
+            if (message === '') return;
+
+            addMessage(message, 'user');
+            input.value = '';
+
+            showTyping();
+
+            setTimeout(() => {
+                hideTyping();
+                const responseObj = getResponse(message);
+                addMessage(responseObj.response.join('\n'), 'bot', responseObj.suggestions);
+                updateConfidenceMeter();
+            }, 1500 + Math.random() * 1000);
+        }
+
+        function addMessage(text, sender, showNewSuggestions = null) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}-message`;
+            messageDiv.innerHTML = text.replace(/\n/g, '<br>');
+            
+            chatContainer.appendChild(messageDiv);
+            
+            // Add new suggestions right below the message if specified
+            if (showNewSuggestions && sender === 'bot') {
+                const newSuggestionsDiv = document.createElement('div');
+                newSuggestionsDiv.className = 'suggestions';
+                newSuggestionsDiv.style.marginTop = '15px';
+                
+                const suggestions = suggestionSets[showNewSuggestions] || suggestionSets.initial;
+                suggestions.forEach((suggestion, index) => {
+                    setTimeout(() => {
+                        const btn = document.createElement('div');
+                        btn.className = 'suggestion';
+                        btn.textContent = suggestion.text;
+                        btn.onclick = () => askQuestion(suggestion.query);
+                        newSuggestionsDiv.appendChild(btn);
+                    }, index * 100);
+                });
+                
+                chatContainer.appendChild(newSuggestionsDiv);
+            }
+            
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function showTyping() {
+            document.getElementById('typingIndicator').style.display = 'flex';
+            document.getElementById('chatContainer').scrollTop = document.getElementById('chatContainer').scrollHeight;
+        }
+
+        function hideTyping() {
+            document.getElementById('typingIndicator').style.display = 'none';
+        }
+
+        function updateConfidenceMeter() {
+            const meter = document.querySelector('.meter-fill');
+            const currentWidth = parseInt(meter.style.width) || 87;
+            const newWidth = Math.min(95, currentWidth + Math.floor(Math.random() * 3));
+            meter.style.width = newWidth + '%';
+            document.querySelector('.confidence-meter span:last-child').textContent = newWidth + '%';
+        }
+
+        // Enter key to send
+        document.getElementById('userInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Auto-resize textarea
+        document.getElementById('userInput').addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(120, this.scrollHeight) + 'px';
+        });
+
+        // Initialize with main suggestions
+        window.onload = function() {
+            updateSuggestions('initial');
+        };
+    </script>
+</body>
+</html>
